@@ -1,0 +1,27 @@
+{
+  "history": [
+    [
+      "a1",
+      "loading",
+      null
+    ],
+    [
+      "a2",
+      "loading",
+      null
+    ],
+    [
+      "a2",
+      "loading",
+      null
+    ],
+    [
+      "a2",
+      "ready",
+      "east-only"
+    ]
+  ],
+  "ignored": [
+    3
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "actions": [
+    [
+      "read",
+      "a1",
+      "drawing",
+      "west",
+      "0007",
+      "A"
+    ],
+    [
+      "read",
+      "a2",
+      "drawing",
+      "east",
+      "0007",
+      "A"
+    ],
+    [
+      "ok",
+      "a1",
+      "west-only"
+    ],
+    [
+      "ok",
+      "a2",
+      "east-only"
+    ]
+  ]
+}

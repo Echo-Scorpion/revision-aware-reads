@@ -1,0 +1,139 @@
+{
+  "name": "revision-aware-reads",
+  "version": "0.2.0-local.2",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Echo-Scorpion",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Echo-Scorpion/revision-aware-reads.git"
+  },
+  "homepage": "https://github.com/Echo-Scorpion/revision-aware-reads#readme",
+  "bugs": {
+    "url": "https://github.com/Echo-Scorpion/revision-aware-reads/issues"
+  },
+  "type": "module",
+  "description": "Verify request ownership and read current snapshots in independent React viewers.",
+  "sideEffects": false,
+  "main": "./dist/use-revision-read.js",
+  "types": "./dist/use-revision-read.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/use-revision-read.d.ts",
+      "import": "./dist/use-revision-read.js"
+    },
+    "./query": {
+      "types": "./dist/query.d.ts",
+      "import": "./dist/query.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js"
+    },
+    "./testing/react": {
+      "types": "./dist/testing-react.d.ts",
+      "import": "./dist/testing-react.js"
+    },
+    "./trace": {
+      "types": "./dist/read.d.ts",
+      "import": "./dist/read.js"
+    }
+  },
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    "cli.mjs",
+    "SPEC.md",
+    "docs/usage.md",
+    "docs/cases.md",
+    "docs/revision-desk.png",
+    "dist/histories.js",
+    "dist/histories.d.ts",
+    "dist/intent.js",
+    "dist/intent.d.ts",
+    "dist/invalidation.js",
+    "dist/invalidation.d.ts",
+    "dist/legacy.js",
+    "dist/legacy.d.ts",
+    "dist/preview.js",
+    "dist/preview.d.ts",
+    "dist/query.js",
+    "dist/query.d.ts",
+    "dist/read.js",
+    "dist/read.d.ts",
+    "dist/snapshot.js",
+    "dist/snapshot.d.ts",
+    "dist/testing-react.js",
+    "dist/testing-react.d.ts",
+    "dist/testing.js",
+    "dist/testing.d.ts",
+    "dist/use-revision-read.js",
+    "dist/use-revision-read.d.ts",
+    "examples/01-a-b-a/input.json",
+    "examples/02-late-cleanup/input.json",
+    "examples/03-same-key-refresh/input.json",
+    "examples/04-switch-plant/input.json",
+    "examples/05-loader-ignores-cancel/input.json",
+    "examples/06-unmount/input.json",
+    "examples/07-component-search/input.json",
+    "examples/08-current-error/input.json",
+    "examples/09-empty-value/input.json",
+    "examples/10-discard-on-view-change/input.json",
+    "expected/01-a-b-a.json",
+    "expected/02-late-cleanup.json",
+    "expected/03-same-key-refresh.json",
+    "expected/04-switch-plant.json",
+    "expected/05-loader-ignores-cancel.json",
+    "expected/06-unmount.json",
+    "expected/07-component-search.json",
+    "expected/08-current-error.json",
+    "expected/09-empty-value.json",
+    "expected/10-discard-on-view-change.json"
+  ],
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build:lib": "tsc -p tsconfig.lib.json",
+    "build": "npm run build:lib && tsc --noEmit && vite build --outDir dist/demo --assetsInlineLimit 100000 && node scripts/offline.mjs",
+    "test": "npm run build:lib && npm run test:unit",
+    "test:browser": "playwright test",
+    "verify": "npm run build && npm run test:unit && python verify.py && python verify.py --run node cli.mjs && npm run test:browser && npm run test:offline && npm run test:production && npm run test:package",
+    "test:production": "node scripts/proof.mjs",
+    "test:offline": "node scripts/check-demo.mjs",
+    "test:package": "node scripts/check-package.mjs",
+    "test:unit": "node --test --test-concurrency=1 tests/balance.test.mjs tests/catalog.test.mjs tests/kit.test.mjs tests/legacy.test.mjs tests/optional.test.mjs tests/package.test.mjs tests/read.test.mjs tests/snapshot.test.mjs"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "5.109.0",
+    "react": ">=19.2.4 <20",
+    "react-dom": ">=19.2.4 <20"
+  },
+  "peerDependenciesMeta": {
+    "@tanstack/react-query": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@fontsource-variable/inter": "6.0.1",
+    "@fontsource-variable/playfair-display": "6.0.1",
+    "@playwright/test": "1.66.1",
+    "@tanstack/react-query": "5.109.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}

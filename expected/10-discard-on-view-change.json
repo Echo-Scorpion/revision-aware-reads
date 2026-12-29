@@ -1,0 +1,32 @@
+{
+  "history": [
+    [
+      "a1",
+      "loading",
+      null
+    ],
+    [
+      "a1",
+      "ready",
+      "secretary desk"
+    ],
+    [
+      "b1",
+      "loading",
+      null
+    ],
+    [
+      "b1",
+      "loading",
+      null
+    ],
+    [
+      "b1",
+      "ready",
+      "desk"
+    ]
+  ],
+  "ignored": [
+    4
+  ]
+}

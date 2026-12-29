@@ -1,0 +1,27 @@
+{
+  "history": [
+    [
+      "a1",
+      "loading",
+      null
+    ],
+    [
+      "b1",
+      "loading",
+      null
+    ],
+    [
+      "b1",
+      "ready",
+      "rail"
+    ],
+    [
+      "b1",
+      "ready",
+      "rail"
+    ]
+  ],
+  "ignored": [
+    4
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "actions": [
+    [
+      "read",
+      "a1",
+      "drawing",
+      "west",
+      "0007",
+      "A"
+    ],
+    [
+      "unmount"
+    ],
+    [
+      "ok",
+      "a1",
+      "blue"
+    ],
+    [
+      "finally",
+      "a1"
+    ]
+  ]
+}

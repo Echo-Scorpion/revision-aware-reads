@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      BROWSER_CHANNEL: chromium
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.11'
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-fund --no-audit
+      - name: Install Playwright Chromium
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Build and run all checks
+        run: npm run verify
+      - name: Match the README example exactly
+        run: |
+          node cli.mjs examples/01-a-b-a > "$RUNNER_TEMP/trace.json"
+          python - "$RUNNER_TEMP/trace.json" <<'PY'
+          from pathlib import Path
+          import sys
+          example = Path("README.md").read_text(encoding="utf-8").split("```json\n", 1)[1].split("```", 1)[0]
+          output = Path(sys.argv[1]).read_text(encoding="utf-8")
+          print(output, end="")
+          if output != example:
+              raise SystemExit("CLI output differs from the README")
+          PY

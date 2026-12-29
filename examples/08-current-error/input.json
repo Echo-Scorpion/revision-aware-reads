@@ -1,0 +1,39 @@
+{
+  "actions": [
+    [
+      "read",
+      "a1",
+      "drawing",
+      "west",
+      "0007",
+      "A"
+    ],
+    [
+      "error",
+      "a1",
+      "offline"
+    ],
+    [
+      "ok",
+      "a1",
+      "blue"
+    ],
+    [
+      "finally",
+      "a1"
+    ],
+    [
+      "read",
+      "a2",
+      "drawing",
+      "west",
+      "0007",
+      "A"
+    ],
+    [
+      "ok",
+      "a2",
+      "blue"
+    ]
+  ]
+}

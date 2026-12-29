@@ -1,0 +1,34 @@
+{
+  "actions": [
+    [
+      "read",
+      "a1",
+      "drawing",
+      "west",
+      "0007",
+      "A"
+    ],
+    [
+      "ok",
+      "a1",
+      "secretary desk"
+    ],
+    [
+      "read",
+      "b1",
+      "search",
+      "west",
+      "0007",
+      "A"
+    ],
+    [
+      "finally",
+      "a1"
+    ],
+    [
+      "ok",
+      "b1",
+      "desk"
+    ]
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "history": [
+    [
+      "a1",
+      "loading",
+      null
+    ],
+    [
+      "a1",
+      "ready",
+      "blue"
+    ],
+    [
+      "a2",
+      "loading",
+      null
+    ],
+    [
+      "a2",
+      "loading",
+      null
+    ],
+    [
+      "a2",
+      "error",
+      "timeout"
+    ],
+    [
+      "a2",
+      "error",
+      "timeout"
+    ]
+  ],
+  "ignored": [
+    4
+  ]
+}
