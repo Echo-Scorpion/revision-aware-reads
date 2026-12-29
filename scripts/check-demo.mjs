@@ -46,12 +46,17 @@ try {
   await page.locator('summary').click();
   await page.getByRole('combobox',{name:'Reader'}).selectOption('query');
   await button('Supplier history').click();
-  const reply = prefix => page.getByRole('button',{name:new RegExp('^'+prefix+' request')}).first().click();
-  await reply('Fail');
+  // Retired searches still have reply buttons while the supplier read starts.
+  // Wait for the matching row. Only its pending attempt can have a reply button.
+  const supplier = log.getByRole('listitem').filter({
+    has: page.getByText('S7 · Part 0007 · 30 days', {exact:true}),
+  });
+  await supplier.getByRole('button',{name:/^Fail request /}).click();
   await expect(page.getByText(/The plant did not respond/)).toBeVisible();
   await button('Retry').click();
-  await reply('Return');
+  await supplier.getByRole('button',{name:/^Return request /}).click();
   await ready();
+  await expect(supplier).toHaveCount(2);
   await expect(page.getByRole('cell',{name:'8.00'})).toBeVisible();
   await capture('supplier',320);
   await capture('supplier',1440);
