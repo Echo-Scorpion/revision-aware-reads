@@ -96,11 +96,58 @@ export function createReadDriver(useRead: TestHook, host: HTMLElement) {
     root = undefined;
   }
 
-  async function perform(action: TestAction): Promise<Observation> {
+  let recording = false;
+  function begin() {
+    if (recording) throw new Error('Only one observation may run per viewer.');
+    recording = true;
     commits = [];
     selectionMismatch = undefined;
     requestMismatch = undefined;
     deliveredAt = undefined;
+  }
+
+  function observation(frames: Display[], waitingFrames: Display[] = []): Observation {
+    return { commits: commits.slice(), waitingFrames, frames, current: inspect(), starts: requests.length,
+      ...(requestMismatch ? {requestMismatch} : {}), ...(selectionMismatch ? {selectionMismatch} : {}) };
+  }
+
+  /** Observe this mounted viewer throughout an operation on another viewer.
+   * Starting an ordinary observe event afterwards would lose earlier commits. */
+  async function observeDuring(work: () => Promise<unknown>): Promise<Observation> {
+    if (!root) throw new Error('Mount the observed viewer first.');
+    begin();
+    const frames: Display[] = [];
+    let frame: number;
+    function capture() {
+      frames.push(inspect());
+      frame = requestAnimationFrame(capture);
+    }
+    try {
+      frame = requestAnimationFrame(capture);
+      try {
+        await work();
+      } finally {
+        cancelAnimationFrame(frame);
+      }
+      // The recurring callback may be ahead of work queued just before completion.
+      await sample();
+      frames.push(inspect());
+      return observation(frames);
+    } finally {
+      recording = false;
+    }
+  }
+
+  async function perform(action: TestAction): Promise<Observation> {
+    begin();
+    try {
+      return await apply(action);
+    } finally {
+      recording = false;
+    }
+  }
+
+  async function apply(action: TestAction): Promise<Observation> {
     const frames: Display[] = [];
     const waitingFrames: Display[] = [];
     if (action.type === 'reply') {
@@ -154,10 +201,9 @@ export function createReadDriver(useRead: TestHook, host: HTMLElement) {
       await sample();
       frames.push(inspect());
     }
-    return { commits: commits.slice(), waitingFrames, frames, current: inspect(), starts: requests.length,
-      ...(requestMismatch ? {requestMismatch} : {}), ...(selectionMismatch ? {selectionMismatch} : {}) };
+    return observation(frames,waitingFrames);
   }
-  return { perform, dispose, responseMs };
+  return { perform, observeDuring, dispose, responseMs };
 }
 
 export async function replayReact(useRead: TestHook, steps: readonly TestStep[]) {

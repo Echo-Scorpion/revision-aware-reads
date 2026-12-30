@@ -4,22 +4,80 @@ import { fixture } from './fixture.mjs';
 import { legacyHistories } from './legacy-histories.mjs';
 
 const args = process.argv.slice(2);
+const quotesOnly = args.includes('--quotes');
+if (quotesOnly) assert.equal(args.length,1,'Use --quotes alone');
 const smoke = args.includes('--smoke');
 const only = args.includes('--seed') ? Number(args[args.indexOf('--seed')+1]) : null;
 if (only !== null) assert(Number.isInteger(only) && only >= 0 && only <= 0xffffffff);
-const count = smoke ? 12 : 1000;
+const count = quotesOnly ? 0 : smoke ? 12 : 1000;
 const seeds = only === null ? [-1,-2,...Array.from({length:count}, (_,i) => i)] : [only];
 const arms = ['effect','query'];
 const originals = await legacyHistories();
 const size = 16;
+// Keep these additional histories outside the original adoption and timing totals.
+async function checkQuotes(page) {
+  const observer=await page.evaluate(()=>window.proof.observerChecks());
+  assert.deepEqual(observer,{
+    absent:'Mount the observed viewer first.',overlap:'Only one observation may run per viewer.',
+    rejected:'interrupted',phase:'loading',starts:1,sampled:true,
+  });
+  const {report:postEvent,samples}=await page.evaluate(()=>window.proof.postEventControl());
+  assert.equal(postEvent.timingAllowed,false,'A queued draft update escaped observation');
+  assert.deepEqual(postEvent.difference,{
+    step:3,event:'compare',source:'commit',position:1,field:'value',
+    expected:'saved draft',actual:'live offer',
+  });
+  assert.equal(samples[0],'saved draft');
+  assert.equal(samples.at(-1),'live offer');
+  const mixed=await page.evaluate(()=>window.proof.mixedQuoteControl());
+  assert(mixed,'The saved draft failed before the mixed-terms check');
+  assert.equal(mixed.timingAllowed,false);
+  assert.deepEqual(mixed.difference,{
+    step:8,event:'current B',source:'commit',position:1,field:'value',
+    expected:'120.000 EUR per 10 · Net 45',actual:'120.000 EUR per 10 · Net 30',
+  });
+  const {stored,injected,repaired}=await page.evaluate(()=>window.proof.draftLeakControl());
+  assert(injected && repaired,'The draft control must corrupt one commit and repair it');
+  assert.equal(stored.timingAllowed,false);
+  assert.deepEqual(stored.difference,{
+    step:10,event:'current B',source:'commit',position:1,field:'value',
+    expected:'9.00 USD per 1 · Net 30',actual:'120.000 EUR per 10 · Net 45',
+  });
+  const quotes={};
+  for (const arm of arms) {
+    const pair=await page.evaluate(arm=>window.proof.quotes(arm),arm);
+    for (const [report,steps,starts] of [[pair.stored,16,1],[pair.compared,14,7]]) {
+      assert(report,'Missing quote observation for '+arm);
+      assert(report.timingAllowed,JSON.stringify(report.difference));
+      assert.deepEqual([report.checked,report.starts],[steps,starts]);
+    }
+    quotes[arm]=pair;
+  }
+  return {quotes,observer,postEventControl:postEvent.difference,mixedQuoteControl:mixed.difference,draftLeakControl:stored.difference};
+}
+
 const report = await fixture('tests/production.ts', async (page, chrome) => {
   const react = await page.evaluate(() => window.proof.version);
+  const quoteChecks = await checkQuotes(page);
   const delayed = await page.evaluate(() => window.proof.deferredControl());
   assert.equal(delayed.timingAllowed,false,'Deferred stale work passed');
   assert.deepEqual(delayed.difference,{
     step:8,event:'retired B',source:'commit',position:1,field:'value',expected:'6',actual:'4',
   });
   assert.deepEqual(delayed.responseMs,[]);
+  if (quotesOnly) {
+    const guards={};
+    const aba=originals.find(x=>x.name==='01-a-b-a');
+    assert(aba);
+    for (const arm of arms) {
+      const [history]=await page.evaluate(({arm,aba})=>window.proof.legacy(arm,[aba]),{arm,aba});
+      assert.deepEqual([history.checked,history.starts],[7,3]);
+      const priority=await page.evaluate(arm=>window.proof.priority(arm),arm);
+      assert.deepEqual(priority,{cases:22,starts:54,samples:44});
+      guards[arm]={history,priority};
+    }
+    return {react,chrome,...quoteChecks,guards,delayed:delayed.difference};
+  }
   const misrouted = await page.evaluate(() => window.proof.requestControls());
   assert.equal(misrouted.length,9);
   for (const {field,expected,report} of misrouted) {
@@ -37,6 +95,7 @@ const report = await fixture('tests/production.ts', async (page, chrome) => {
   assert.equal(control.responseMs.length, 0);
   const result = {at:new Date().toISOString(),chrome,react,control:control.difference,
     delayed:delayed.difference,misrouted:misrouted.map(({report})=>report.difference),results:{}};
+  Object.assign(result,quoteChecks);
   for (const arm of arms) {
     const priority=await page.evaluate(arm=>window.proof.priority(arm),arm);
     assert.deepEqual(priority,{cases:22,starts:54,samples:44});
@@ -126,7 +185,8 @@ const report = await fixture('tests/production.ts', async (page, chrome) => {
   }
   return result;
 });
-if (!smoke && only === null) {
+if (quotesOnly) console.log(JSON.stringify(report,null,2));
+else if (!smoke && only === null) {
   await mkdir('work/proof', {recursive:true});
   const path = 'work/proof/' + report.at.replaceAll(':','-') + '.json';
   await writeFile('work/proof/ordered.json', JSON.stringify(report.handoff,null,2) + '\n');

@@ -41,6 +41,8 @@ For other frameworks, pass `replay(steps, perform)` an array of chronological ch
 
 The React probe checks the actual key passed to its loader against the independent selection. When the reader exposes `key`, it checks that label on every commit too. For another driver, report a `requestMismatch` with its cumulative request position, mismatched field, expected value and actual value. A `selectionMismatch` uses the commit position within the event. If you can observe only the display and counts, report request and label identity as unverified.
 
+For [two viewers side by side](cases.md#a-saved-draft-and-a-revised-supplier-quote), create a driver per viewer with `createReadDriver(hook, host)` from the React testing entry. Mount the saved viewer first. Use `await saved.observeDuring(() => live.perform(action))` to obtain the saved viewer's observation while the other view changes. Retain the live observation inside the callback if both histories matter. Check both against independent expectations with `replay`. An observe event started afterwards can miss an earlier incorrect commit. Run one operation at a time per driver and dispose both after the exercise.
+
 Use `mismatchedReply('plant')` from the testing entry to exercise a correct request followed by a reply from another plant, then a retry. Repeat with each of the nine fields. Preserve the service's actual echo. Replacing it with the requested key hides exactly this failure.
 
 ### Test the application mapping
@@ -86,7 +88,7 @@ Supply cloneable raw values. For a malformed body whose prototype matters, use a
 Keep the application’s access decision and service boundary. This fictional loader represents a validated service response. A real service must report the actual selection and source snapshot it read. Copying request metadata onto an unknown body on the client defeats this check.
 
 ```ts
-import {useSnapshotRead, type SnapshotKey} from 'revision-aware-reads';
+import {readTextField, useSnapshotRead, type SnapshotKey} from 'revision-aware-reads';
 
 export function useDrawing(
   key: SnapshotKey, granted: boolean, online: boolean,
@@ -96,14 +98,19 @@ export function useDrawing(
     key, access: granted ? 'granted' : 'revoked', online,
     load: fetchDrawing,
     decode(raw) {
-      if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !Object.hasOwn(raw,'quantity') ||
-          !('quantity' in raw) || typeof raw.quantity !== 'string' ||
-          !/^\d+$/.test(raw.quantity)) throw new TypeError();
-      return {quantity: raw.quantity};
+      const quantity = readTextField(raw, 'quantity');
+      if (!/^\d+$/.test(quantity)) throw new TypeError();
+      return {quantity};
     },
   });
 }
 ```
+
+`readTextField` is an optional helper in this source checkout. Build the library from this revision before using it. Keep a working decoder if your installed archive predates the helper.
+
+The field must belong to a non-array object. Missing or inherited properties, numbers and `undefined` fail. Strings retain their whitespace, empty values and leading zeros. For a **required but nullable** field, use `readTextField(raw, 'clearedOn', 'nullable') ?? 'Pending'`. Only an explicit null produces the fallback.
+
+This checks one field at a time. Validate dates, amounts, allowed states and other business rules in your decoder. For a contract that forbids unknown fields, check the entire unmodified object before projecting any values. Keep the original service echo intact.
 
 Use exactly these nine string fields. An example request to the fictional service follows.
 

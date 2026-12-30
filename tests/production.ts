@@ -2,10 +2,10 @@ import { useLayoutEffect, useState, version } from 'react';
 import { flushSync } from 'react-dom';
 import { useSnapshotRead } from '../src/use-revision-read.js';
 import { useQuerySnapshotRead } from '../src/query.js';
-import { adversarialHistory, cachedBom, fixtureKey, mismatchedReply, type TestStep } from '../src/testing.js';
+import { adversarialHistory, cachedBom, fixtureKey, mismatchedReply, replay, type TestStep } from '../src/testing.js';
 import type { SnapshotEnvelope, SnapshotKey } from '../src/snapshot.js';
-import { replayReact, type TestHook } from '../src/testing-react.js';
-import { accessChange, compatibility, orderedReturn } from './peer-cases.js';
+import { createReadDriver, replayReact, type TestHook } from '../src/testing-react.js';
+import { accessChange, compatibility, orderedReturn, quoteComparison } from './peer-cases.js';
 import { consumerChecks } from './consumer-cases.js';
 import { checkPriority } from '../consumer/priority.js';
 
@@ -39,6 +39,93 @@ async function run(arm: Arm, steps: TestStep[], name: string) {
 const proof = {
   version,
   priority:(arm:Arm)=>checkPriority(hooks[arm]),
+  quotes:(arm:Arm)=>quoteComparison(hooks[arm]),
+  async observerChecks() {
+    const host = document.body.appendChild(document.createElement('section'));
+    const driver = createReadDriver(useSnapshotRead,host);
+    const failure = async (work:()=>Promise<unknown>) => {
+      try { await work(); } catch (error) { return (error as Error).message; }
+      throw new Error('Expected an observer failure.');
+    };
+    try {
+      const absent = await failure(()=>driver.observeDuring(async()=>{}));
+      await driver.perform({type:'select',key:fixtureKey()});
+      const overlap = await failure(()=>driver.observeDuring(()=>driver.perform({type:'cancel'})));
+      const rejected = await failure(()=>driver.observeDuring(async()=>{throw Error('interrupted');}));
+      const next = await driver.observeDuring(async()=>{});
+      return {absent,overlap,rejected,phase:next.current.phase,starts:next.starts,sampled:next.frames.length>0};
+    } finally {
+      driver.dispose();
+      host.remove();
+    }
+  },
+  async postEventControl() {
+    let replaceDraft: (value:string) => void;
+    let queued: number | undefined;
+    const useDraft: TestHook = options => {
+      const read = useSnapshotRead(options);
+      const [leak,setLeak] = useState<string>();
+      useLayoutEffect(() => { replaceDraft = setLeak; }, []);
+      return read.phase === 'ready' && leak !== undefined ? {...read,value:leak} : read;
+    };
+    const host = document.body.appendChild(document.createElement('section'));
+    const driver = createReadDriver(useDraft,host);
+    const key = {...fixtureKey('supplier-quote'),source:'drafts'};
+    const pinned = {phase:'ready',value:'saved draft',error:null} as const;
+    const steps: TestStep[] = [
+      {event:'open',action:{type:'select',key},expected:{phase:'loading',value:null,error:null},starts:1},
+      {event:'saved',action:{type:'reply',request:1,outcome:'ok',text:pinned.value},expected:pinned,starts:1},
+      {event:'compare',action:{type:'observe'},expected:pinned,starts:1,requireCommit:false},
+    ];
+    let samples: (string | null)[] = [];
+    try {
+      const report = await replay(steps, async action => {
+        if (action.type !== 'observe') return driver.perform(action);
+        const seen = await driver.observeDuring(async () => {
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+          queued = requestAnimationFrame(() => flushSync(() => replaceDraft('live offer')));
+        });
+        samples = seen.frames.map(frame => frame.value);
+        return seen;
+      });
+      return {report,samples};
+    } finally {
+      if (queued !== undefined) cancelAnimationFrame(queued);
+      driver.dispose();
+      host.remove();
+    }
+  },
+  async mixedQuoteControl() {
+    const useMixed:TestHook = options => {
+      const result = useSnapshotRead(options);
+      // Simulate a screen reusing the draft's payment terms after a new offer.
+      return result.phase === 'ready'
+        ? {...result,value:result.value.replace(/ · .+$/, ' · Net 30')}
+        : result;
+    };
+    return (await quoteComparison(useMixed)).compared;
+  },
+  async draftLeakControl() {
+    let replaceDraft: ((text:string)=>void) | undefined;
+    let injected=false, repaired=false;
+    const useLeaking:TestHook = options => {
+      const [leak,setLeak] = useState<string>();
+      const read = useSnapshotRead(options);
+      useLayoutEffect(() => {
+        if (options.key.source === 'drafts') {
+          replaceDraft = setLeak;
+          if (leak !== undefined) setLeak(undefined);
+          else if (injected && read.value === '9.00 USD per 1 · Net 30') repaired=true;
+        } else if (!injected && options.key.snapshot === '42' && read.phase === 'ready') {
+          injected=true;
+          replaceDraft!(read.value);
+        }
+      });
+      return read.phase === 'ready' && leak !== undefined ? {...read,value:leak} : read;
+    };
+    const {stored} = await quoteComparison(useLeaking);
+    return {stored,injected,repaired};
+  },
   consumerChecks,
   async deferredControl() {
     const useDelayed:TestHook=options=>{

@@ -3,7 +3,7 @@ import { legacyPlan, legacyResult, type ReadOptions, type ReadResult } from './l
 import { snapshotPlan, type SnapshotOptions, type SnapshotRead } from './snapshot.js';
 
 export type { Selection, ReadOptions, ReadResult } from './legacy.js';
-export { snapshotIdentity, verifySnapshot } from './snapshot.js';
+export { readTextField, snapshotIdentity, verifySnapshot } from './snapshot.js';
 export type { SnapshotKey, SnapshotEnvelope, SnapshotOptions, SnapshotResult, SnapshotRead } from './snapshot.js';
 export { useSearchPreview, type SearchPreview } from './preview.js';
 export { connectReadInvalidation } from './invalidation.js';
