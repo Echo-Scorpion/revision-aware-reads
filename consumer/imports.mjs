@@ -27,7 +27,11 @@ if (mode !== 'full') {
 if (mode === 'pure') {
   assert.equal(existsSync('node_modules/react'),false);
 } else {
-  assert.equal(typeof (await import('revision-aware-reads')).useSnapshotRead,'function');
+  const {useSnapshotRead,readTextField} = await import('revision-aware-reads');
+  assert.equal(typeof useSnapshotRead,'function');
+  assert.equal(readTextField({part:'0007'},'part'),'0007');
+  assert.equal(readTextField({cleared:null},'cleared','nullable'),null);
+  assert.throws(()=>readTextField({},'cleared','nullable'),TypeError);
 }
 if (mode === 'full') {
   assert.equal(typeof (await import('revision-aware-reads/query')).useQuerySnapshotRead,'function');

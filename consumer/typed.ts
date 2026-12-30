@@ -1,4 +1,4 @@
-import { useSnapshotRead, useRevisionRead, useSearchPreview } from 'revision-aware-reads';
+import { readTextField, useSnapshotRead, useRevisionRead, useSearchPreview } from 'revision-aware-reads';
 import type { SnapshotOptions, SnapshotKey } from 'revision-aware-reads';
 import { useQuerySnapshotRead } from 'revision-aware-reads/query';
 import { cachedBom, fixtureKey } from 'revision-aware-reads/testing';
@@ -14,14 +14,19 @@ const options: SnapshotOptions<Shipment> = {
     return { key, data: {part:'0007', quantity:'8.00', cleared:null} };
   },
   decode(raw) {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)
-      || !['part','quantity','cleared'].every(field=>Object.hasOwn(raw,field))
-      || !('part' in raw) || typeof raw.part !== 'string'
-      || !('quantity' in raw) || typeof raw.quantity !== 'string' || !('cleared' in raw)
-      || !(raw.cleared === null || typeof raw.cleared === 'string')) throw new TypeError();
-    return {part:raw.part, quantity:raw.quantity, cleared:raw.cleared};
+    return {
+      part: readTextField(raw, 'part'),
+      quantity: readTextField(raw, 'quantity'),
+      cleared: readTextField(raw, 'cleared', 'nullable'),
+    };
   },
 };
+
+// @ts-expect-error required does not mean non-null when a field is nullable
+const missingNull: string = readTextField({cleared:null}, 'cleared', 'nullable');
+// @ts-expect-error missing fields are never implicitly optional
+const missingField = () => readTextField({}, 'cleared', 'optional');
+void [missingNull, missingField];
 
 export function useShipment() {
   const read = useSnapshotRead(options);

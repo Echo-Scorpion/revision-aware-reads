@@ -1,6 +1,6 @@
 import {useLayoutEffect, useRef, useState} from 'react';
 import {flushSync} from 'react-dom';
-import {useSnapshotRead, type SnapshotRead} from '../src/use-revision-read.js';
+import {readTextField, useSnapshotRead, type SnapshotRead} from '../src/use-revision-read.js';
 import {useQuerySnapshotRead} from '../src/query.js';
 import {snapshotIdentity, type SnapshotEnvelope} from '../src/snapshot.js';
 import {fixtureKey, type ConsumerSchedule} from '../src/testing.js';
@@ -15,11 +15,9 @@ type AppRead = (input:ConsumerInput<Filter>) => SnapshotRead<string>;
 // A minimal application mapping. A missing lot and a specified empty lot
 // are different requests. A missing clearance field is never "Pending".
 function decodeShipment(raw:unknown) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)
-    || !Object.hasOwn(raw,'quantity') || !('quantity' in raw) || typeof raw.quantity !== 'string'
-    || !Object.hasOwn(raw,'clearedOn') || !('clearedOn' in raw)
-    || !(raw.clearedOn === null || typeof raw.clearedOn === 'string')) throw new TypeError();
-  return raw.quantity + ' · ' + (raw.clearedOn ?? 'Pending');
+  const quantity = readTextField(raw, 'quantity');
+  const clearedOn = readTextField(raw, 'clearedOn', 'nullable');
+  return quantity + ' · ' + (clearedOn ?? 'Pending');
 }
 
 function supplierReader(useRead:typeof useSnapshotRead):AppRead {

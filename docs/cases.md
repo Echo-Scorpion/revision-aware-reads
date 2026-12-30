@@ -61,6 +61,27 @@ The helper appends a distinct suffix to each fictional context token. Choose a c
 
 With the pending schedule, swap steps 6 and 7. Late success or failure 2 must preserve loading until reply 4. With the settled schedule, it must preserve `0 · 2026-12-27` even when attempt 2 returns `8.00 · Pending`. A key-only guard fails both. The other retired attempt takes the opposite outcome. A service failure at step 14 must show `Service unavailable` when selected. Invalid schedule values fail before the run.
 
+## A saved draft and a revised supplier quote
+
+A buyer keeps draft D-9 open while comparing quote Q-17 for supplier S7 and part 0007. The saved viewer reads revision A from the drafts source, snapshot `07`. Its value stays `9.00 USD per 1 · Net 30` throughout the comparison. The live viewer reads from the offers source. Its selection includes supplier, part, quote, revision and source snapshot.
+
+| Live event | Expected live display | Why |
+| --- | --- | --- |
+| Open B at 41 and complete request 1 | `10.50 USD per 1 · Net 30` | The displayed terms belong to the live offer. |
+| Refresh B, inspect A, return to B | Loading with no terms on each first commit | Requests 2, 3 and 4 are distinct even though 2 and 4 have identical keys. |
+| Request 2 arrives | Still loading | Only 4 could answer this selection. |
+| The service announces B at 42 | Loading with no terms | Request 5 replaces 4 even though the revision letter is unchanged. |
+| Request 5 succeeds, then 4 succeeds and 3 fails | `120.000 EUR per 10 · Net 45` | Price, currency, basis and payment terms come from one current reply. Neither late callback owns the result. |
+| Refresh, omit `terms`, then retry successfully | Error with no price, then loading, then the full current offer | Terms are required. A previous payment period cannot fill a missing field. |
+
+The example uses one draft request and seven live requests. Deliberately keeping the draft's `Net 30` with the new EUR price must fail at live step 8, event `current B`, first commit, field `value`. A correct price alone cannot validate the display.
+
+Observe the saved viewer throughout each live action. If it briefly commits the new EUR offer and a layout effect immediately restores the saved USD terms, the first bad commit must still fail. Expect draft step 10, event `current B`, position 1, field `value`. The two initial draft steps explain the offset. After building the library, run `node scripts/proof.mjs --quotes` from the source checkout for both controls, both correct readers, the first A → B → A trace and the deferred-control checks.
+
+An unmounted viewer has no selection to watch. Overlapping operations on one driver would reset the same recording. Both attempts must reject. If the other operation fails, propagate its error and allow a fresh observation. The fixture leaves one held read loading and expects a sampled frame with that same single request.
+
+Each price is fictional text. The display does no currency or unit conversion. The service must identify the actual snapshot. The client cannot infer a newer quote from a price or detect a service that mislabels old terms.
+
 ## Independent handoffs
 
 **Compatibility.** On generation 4, request balance v1 at source cut `9007199254740993`. Keep access and selection unchanged. This closed payload requires text `on_hand` and a nonnegative safe integer `held`. The body `{"on_hand":"0.00","held":0,"zone":"red"}` must fail before projection because it adds an unsupported field. The body `{"on_hand":"0.00","held":0}` must commit `0.00`. Neither the preceding value nor a late rejection can replace that outcome. The fictional decoder in `consumer/balance.ts` checks the raw object first.

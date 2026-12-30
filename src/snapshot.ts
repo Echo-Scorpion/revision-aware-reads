@@ -47,6 +47,19 @@ function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+/** Read one required field from an open record. Only an explicit nullable
+ * field accepts null. The caller still interprets and validates the text. */
+export function readTextField(body: unknown, name: string): string;
+export function readTextField(body: unknown, name: string, mode: 'nullable'): string | null;
+export function readTextField(body: unknown, name: string, mode?: 'nullable'): string | null {
+  if (!record(body) || typeof name !== 'string' || !Object.hasOwn(body, name)) {
+    throw new TypeError('Expected a required response field.');
+  }
+  const value = body[name];
+  if (typeof value === 'string' || (mode === 'nullable' && value === null)) return value;
+  throw new TypeError('Unexpected response field type.');
+}
+
 function complete(key: unknown): key is SnapshotKey {
   return record(key) && Reflect.ownKeys(key).length === fields.length
     && fields.every(k => Object.hasOwn(key, k) && typeof key[k] === 'string');
